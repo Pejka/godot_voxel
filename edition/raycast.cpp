@@ -467,7 +467,8 @@ Ref<VoxelRaycastResult> raycast_generic_world(
 		res->distance_along_ray = res->distance_along_ray * to_world_scale;
 
 		if (normal_enabled) {
-			res->normal = to_world.basis.xform(res->normal);
+			// Normals transform by the inverse transpose, and must be renormalized when the terrain is scaled.
+			res->normal = to_local.basis.transposed().xform(res->normal).normalized();
 		} else {
 			res->normal = Vector3();
 		}
