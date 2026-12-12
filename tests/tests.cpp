@@ -114,6 +114,7 @@ void run_voxel_tests(const testing::TestOptions &options) {
 	VOXEL_TEST(test_voxel_graph_empty_image);
 	VOXEL_TEST(test_voxel_graph_4_default_weights);
 	VOXEL_TEST(test_island_finder);
+	VOXEL_TEST(test_island_finder_too_many_islands);
 	VOXEL_TEST(test_unordered_remove_if);
 	VOXEL_TEST(test_instance_data_serialization);
 	VOXEL_TEST(test_transform_3d_array_zxy);

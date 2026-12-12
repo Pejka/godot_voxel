@@ -86,4 +86,26 @@ void test_island_finder() {
 	ZN_TEST_ASSERT(label_count == 3);
 }
 
+void test_island_finder_too_many_islands() {
+	// Isolated single voxels on every other cell: far more islands than labels are available.
+	const Vector3i grid_size(20, 20, 20);
+	const int64_t volume = Vector3iUtil::get_volume_u64(grid_size);
+
+	StdVector<uint8_t> output;
+	output.resize(volume);
+	unsigned int label_count = 12345;
+
+	IslandFinder island_finder;
+	const bool scan_succeeded = island_finder.scan_3d(
+			Box3i(Vector3i(), grid_size),
+			[](Vector3i pos) { return pos.x % 2 == 0 && pos.y % 2 == 0 && pos.z % 2 == 0; },
+			to_span(output),
+			&label_count
+	);
+
+	// Running out of labels must be reported, not crash.
+	ZN_TEST_ASSERT(!scan_succeeded);
+	ZN_TEST_ASSERT(label_count == 0);
+}
+
 } // namespace zylann::tests

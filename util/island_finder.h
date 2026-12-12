@@ -4,6 +4,7 @@
 #include "containers/fixed_array.h"
 #include "containers/span.h"
 #include "godot/core/sort_array.h"
+#include "io/log.h"
 #include "math/box3i.h"
 
 namespace zylann {
@@ -22,8 +23,10 @@ class IslandFinder {
 public:
 	static const int MAX_ISLANDS = 256;
 
+	// Returns false if the box needed more than MAX_ISLANDS provisional labels. The output is then cleared and the
+	// count is 0. Rough or fragmented volumes use many provisional labels, so scanning a smaller box may succeed.
 	template <typename VolumePredicate_F>
-	void scan_3d(Box3i box, VolumePredicate_F volume_predicate_func, Span<uint8_t> output, unsigned int *out_count) {
+	bool scan_3d(Box3i box, VolumePredicate_F volume_predicate_func, Span<uint8_t> output, unsigned int *out_count) {
 		const size_t volume = Vector3iUtil::get_volume_u64(box.size);
 		CRASH_COND(output.size() != volume);
 		memset(output.data(), 0, volume * sizeof(uint8_t));
@@ -64,7 +67,14 @@ public:
 
 						if (left_label == 0 && top_label == 0 && back_label == 0) {
 							// TODO Make the algorithm return instead, it's hard for the caller to handle it otherwise
-							CRASH_COND(next_unique_label >= MAX_ISLANDS);
+							if (next_unique_label >= MAX_ISLANDS) {
+								ZN_PRINT_ERROR("Ran out of island labels, try scanning a smaller box");
+								memset(output.data(), 0, volume * sizeof(uint8_t));
+								if (out_count != nullptr) {
+									*out_count = 0;
+								}
+								return false;
+							}
 							_equivalences[next_unique_label] = 0;
 							label = next_unique_label;
 							++next_unique_label;
@@ -154,6 +164,8 @@ public:
 				c = e;
 			}
 		}
+
+		return true;
 	}
 
 private:

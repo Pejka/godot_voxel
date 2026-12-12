@@ -155,7 +155,7 @@ Array separate_floating_chunks(
 		// TODO Allow to run the algorithm at a different LOD, to trade precision for speed
 		ZN_PROFILE_SCOPE_NAMED("CCL scan");
 		IslandFinder island_finder;
-		island_finder.scan_3d(
+		const bool scan_succeeded = island_finder.scan_3d(
 				Box3i(Vector3i(), world_box.size),
 				[&source_copy_buffer](Vector3i pos) {
 					// TODO Can be optimized further with direct access
@@ -164,6 +164,9 @@ Array separate_floating_chunks(
 				to_span(ccl_output),
 				&label_count
 		);
+		if (!scan_succeeded) {
+			return Array();
+		}
 	}
 
 	struct Bounds {
