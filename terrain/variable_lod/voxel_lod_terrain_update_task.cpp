@@ -584,17 +584,32 @@ void process_changed_generated_areas(
 
 			RWLockRead rlock(lod.mesh_map_state.map_lock);
 
-			bbox.for_each_cell_zxy([&lod](const Vector3i bpos) {
-				auto block_it = lod.mesh_map_state.map.find(bpos);
-				if (block_it != lod.mesh_map_state.map.end()) {
-					VoxelLodTerrainUpdateTask::schedule_mesh_update(
-							block_it->second,
-							bpos,
-							lod.mesh_blocks_pending_update,
-							block_it->second.mesh_viewers.get() > 0
-					);
+			// Large areas can hold far more block positions than there are mesh blocks: then visiting the mesh blocks
+			// is much cheaper than visiting every position.
+			if (Vector3iUtil::get_volume_u64(bbox.size) > lod.mesh_map_state.map.size()) {
+				for (auto block_it = lod.mesh_map_state.map.begin(); block_it != lod.mesh_map_state.map.end(); ++block_it) {
+					if (bbox.contains(block_it->first)) {
+						VoxelLodTerrainUpdateTask::schedule_mesh_update(
+								block_it->second,
+								block_it->first,
+								lod.mesh_blocks_pending_update,
+								block_it->second.mesh_viewers.get() > 0
+						);
+					}
 				}
-			});
+			} else {
+				bbox.for_each_cell_zxy([&lod](const Vector3i bpos) {
+					auto block_it = lod.mesh_map_state.map.find(bpos);
+					if (block_it != lod.mesh_map_state.map.end()) {
+						VoxelLodTerrainUpdateTask::schedule_mesh_update(
+								block_it->second,
+								bpos,
+								lod.mesh_blocks_pending_update,
+								block_it->second.mesh_viewers.get() > 0
+						);
+					}
+				});
+			}
 		}
 	}
 

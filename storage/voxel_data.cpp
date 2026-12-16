@@ -710,13 +710,24 @@ void VoxelData::clear_cached_blocks_in_voxel_area(Box3i p_voxel_box) {
 		// Locking map for read because we won't add or remove blocks
 		RWLockRead rlock(lod.map_lock);
 
-		blocks_box.for_each_cell_zxy([&lod](const Vector3i bpos) {
-			VoxelDataBlock *block = lod.map.get_block(bpos);
-			if (block == nullptr || block->is_edited() || block->is_modified()) {
-				return;
-			}
-			block->clear_voxels();
-		});
+		// Large areas (up to the whole volume) can hold far more block positions than there are loaded blocks: then
+		// visiting the loaded blocks is much cheaper than visiting every position.
+		if (Vector3iUtil::get_volume_u64(blocks_box.size) > static_cast<uint64_t>(lod.map.get_block_count())) {
+			lod.map.for_each_block([&blocks_box](const Vector3i bpos, VoxelDataBlock &block) {
+				if (!blocks_box.contains(bpos) || block.is_edited() || block.is_modified()) {
+					return;
+				}
+				block.clear_voxels();
+			});
+		} else {
+			blocks_box.for_each_cell_zxy([&lod](const Vector3i bpos) {
+				VoxelDataBlock *block = lod.map.get_block(bpos);
+				if (block == nullptr || block->is_edited() || block->is_modified()) {
+					return;
+				}
+				block->clear_voxels();
+			});
+		}
 	}
 }
 
