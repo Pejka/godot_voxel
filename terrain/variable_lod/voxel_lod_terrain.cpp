@@ -3788,6 +3788,11 @@ bool VoxelLodTerrain::_b_is_area_meshed(AABB aabb, int lod_index) const {
 	return is_area_meshed(Box3i(aabb.position, aabb.size), lod_index);
 }
 
+void VoxelLodTerrain::_b_regenerate_area(AABB area_in_voxels) {
+	// Same path as modifiers: drop cached generated blocks in the area and re-mesh it on every LOD.
+	post_edit_modifiers(Box3i(area_in_voxels.position, area_in_voxels.size));
+}
+
 void VoxelLodTerrain::_bind_methods() {
 	using Self = VoxelLodTerrain;
 
@@ -3850,6 +3855,7 @@ void VoxelLodTerrain::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("save_modified_blocks"), &Self::_b_save_modified_blocks);
 
 	ClassDB::bind_method(D_METHOD("is_area_meshed", "area_in_voxels", "lod_index"), &Self::_b_is_area_meshed);
+	ClassDB::bind_method(D_METHOD("regenerate_area", "area_in_voxels"), &Self::_b_regenerate_area);
 
 	// Normalmaps
 

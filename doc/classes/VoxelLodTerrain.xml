@@ -189,6 +189,13 @@
 				When streaming terrain, this can be used to determine if an area has fully "loaded", in case the game relies meshes or mesh colliders.
 			</description>
 		</method>
+		<method name="regenerate_area">
+			<return type="void" />
+			<param index="0" name="area_in_voxels" type="AABB" />
+			<description>
+				Regenerates an area from the generator: voxels that were never edited are dropped from caches and generated again, and meshes are updated on all LODs. Edited voxels are kept. Use this after changing generator inputs (parameters, images...) that affect this area; changing the generator alone leaves already loaded LODs stale.
+			</description>
+		</method>
 		<method name="save_modified_blocks">
 			<return type="VoxelSaveCompletionTracker" />
 			<description>
